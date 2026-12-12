@@ -107,6 +107,21 @@ ul{padding-left:20px;color:var(--dim);margin:6px 0}
     <p id="toeNote"></p>
   </div>
   <p class="note">Experimental. Phone gyros drift, so compare this with a string line or toe plates before you trust it.</p>
+  <h2 style="margin-top:24px">Ackermann</h2>
+  <p>Toe-out on turns. Steer either way. Start with the phone on the wheel on the inside of the turn (the left wheel if you steer left).</p>
+  <div class="card">
+    <div class="row">
+      <div><label for="wb">Wheelbase (in, optional)</label><input id="wb" type="number" inputmode="decimal" step="0.1"></div>
+      <div><label for="tw">Front track (in, optional)</label><input id="tw" type="number" inputmode="decimal" step="0.1"></div>
+    </div>
+    <div style="margin-top:12px"><label>Inside wheel angle (live, aim for 20°)</label><div class="big" id="akLive">--<small>°</small></div></div>
+    <div class="step" id="as1"><span class="n">1</span><div><b>Inside wheel, wheels straight</b><button id="ab1">Start</button> <span class="val" id="av1"></span></div></div>
+    <div class="step" id="as2"><span class="n">2</span><div><b>Steer until the inside wheel reads 20°</b><button id="ab2" disabled>Capture</button> <span class="val" id="av2"></span></div></div>
+    <div class="step" id="as3"><span class="n">3</span><div><b>Leave the steering there. Move the phone to the outside wheel</b><button id="ab3" disabled>Capture</button> <span class="val" id="av3"></span></div></div>
+    <div class="step" id="as4"><span class="n">4</span><div><b>Steer back to straight, phone still on the outside wheel</b><button id="ab4" disabled>Capture</button> <span class="val" id="av4"></span></div></div>
+    <div class="result" id="akRes"></div>
+    <p id="akNote"></p>
+  </div>
 </section>
 
 <section id="shop">
@@ -345,6 +360,31 @@ $('#tb1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame(
   $('#ts1').classList.add('done');$('#ts2').classList.remove('done');$('#ts3').classList.remove('done');$('#tb2').disabled=false;$('#tb3').disabled=true}));
 $('#tb2').addEventListener('click',e=>busy(e.target,async()=>{need();T[1]=await capture();$('#tv2').textContent='captured';$('#ts2').classList.add('done');$('#tb3').disabled=false}));
 $('#tb3').addEventListener('click',e=>busy(e.target,async()=>{need();T[2]=await capture();$('#tv3').textContent='captured';$('#ts3').classList.add('done');$('#tb3').disabled=true;showToe()}));
+
+/* ackermann */
+$('#wb').value=st.wb||'';$('#tw').value=st.tw||'';
+['wb','tw'].forEach(k=>$('#'+k).addEventListener('input',()=>{st[k]=parseFloat($('#'+k).value)||0;save();showAk()}));
+let A=[];
+setInterval(()=>{if(!got)return;const h=heading();
+  $('#akLive').innerHTML=(A[0]&&!A[1]&&!isNaN(h)?Math.abs(wrap(h-A[0].h)).toFixed(1):'--')+'<small>°</small>'},100);
+function showAk(){
+  if(A.length<4)return;
+  const inner=Math.abs(wrap(A[1].h-A[0].h)),outer=Math.abs(wrap(A[2].h-A[3].h)),tot=inner-outer;
+  $('#akRes').textContent=`Toe-out on turns ${f2(tot)}`;
+  let t=`Inside wheel ${inner.toFixed(2)}°, outside wheel ${outer.toFixed(2)}°.`;
+  if(st.wb>0&&st.tw>0&&inner>1){
+    const ideal=Math.atan(st.wb/(st.wb/Math.tan(inner/D)+st.tw))*D,pct=tot/(inner-ideal)*100;
+    t+=` Ideal outside angle ${ideal.toFixed(2)}°. Ackermann ${pct.toFixed(0)}%`+(pct>110?' (more than ideal)':pct<90?' (less than ideal)':' (close to ideal)')+'.';
+  }else t+=' Enter wheelbase and track to get Ackermann %.';
+  $('#akNote').textContent=t;
+}
+const akStep=(i,txt)=>{$('#av'+i).textContent=txt;$('#as'+i).classList.add('done');const nb=$('#ab'+(i+1));if(nb)nb.disabled=false;$('#ab'+i).disabled=i>1};
+$('#ab1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame();A=[await capture()];
+  [2,3,4].forEach(i=>{$('#av'+i).textContent='';$('#as'+i).classList.remove('done');$('#ab'+i).disabled=true});
+  $('#akRes').textContent=$('#akNote').textContent='';akStep(1,'captured')}));
+$('#ab2').addEventListener('click',e=>busy(e.target,async()=>{need();A[1]=await capture();akStep(2,Math.abs(wrap(A[1].h-A[0].h)).toFixed(2)+'°')}));
+$('#ab3').addEventListener('click',e=>busy(e.target,async()=>{need();A[2]=await capture();akStep(3,'captured')}));
+$('#ab4').addEventListener('click',e=>busy(e.target,async()=>{need();A[3]=await capture();akStep(4,'captured');showAk()}));
 
 /* shop */
 $('#buyBtn').addEventListener('click',()=>{$('#buyMsg').textContent='Test build: checkout is not connected yet. In the real app this button opens Apple Pay or your web store.'});
