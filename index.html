@@ -122,6 +122,17 @@ ul{padding-left:20px;color:var(--dim);margin:6px 0}
     <div class="result" id="akRes"></div>
     <p id="akNote"></p>
   </div>
+  <h2 style="margin-top:24px">Thrust angle</h2>
+  <p>Which way the rear axle is pointing compared with the car's centerline. The phone measures both rear wheels plus a flat spot on each side of the body. Hold the holder against a straightedge laid along the rocker panel, and use the same spot on both sides. Screen facing away from the car every time.</p>
+  <div class="card">
+    <div class="step" id="hs1"><span class="n">1</span><div><b>Left rear wheel</b><button id="hb1">Capture</button> <span class="val" id="hv1"></span></div></div>
+    <div class="step" id="hs2"><span class="n">2</span><div><b>Left side of body (rocker straightedge)</b><button id="hb2" disabled>Capture</button> <span class="val" id="hv2"></span></div></div>
+    <div class="step" id="hs3"><span class="n">3</span><div><b>Right side of body, same spot</b><button id="hb3" disabled>Capture</button> <span class="val" id="hv3"></span></div></div>
+    <div class="step" id="hs4"><span class="n">4</span><div><b>Right rear wheel</b><button id="hb4" disabled>Capture</button> <span class="val" id="hv4"></span></div></div>
+    <div class="step" id="hs5"><span class="n">5</span><div><b>Back to the left rear wheel</b><button id="hb5" disabled>Capture</button> <span class="val" id="hv5"></span></div></div>
+    <div class="result" id="thRes"></div>
+    <p id="thNote"></p>
+  </div>
 </section>
 
 <section id="shop">
@@ -385,6 +396,25 @@ $('#ab1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame(
 $('#ab2').addEventListener('click',e=>busy(e.target,async()=>{need();A[1]=await capture();akStep(2,Math.abs(wrap(A[1].h-A[0].h)).toFixed(2)+'°')}));
 $('#ab3').addEventListener('click',e=>busy(e.target,async()=>{need();A[2]=await capture();akStep(3,'captured')}));
 $('#ab4').addEventListener('click',e=>busy(e.target,async()=>{need();A[3]=await capture();akStep(4,'captured');showAk()}));
+
+/* thrust angle */
+let H=[];
+function showThrust(){
+  const [l1,lb,rb,rr,l2]=H,drift=wrap(l2.h-l1.h)/((l2.t-l1.t)/1000);
+  const fix=s=>s.h-drift*(s.t-l1.t)/1000;
+  const LR=l1.h,LB=fix(lb),RB=fix(rb),RR=fix(rr);
+  const B=LB+wrap(RB+180-LB)/2;              /* body left-facing normal, averaged from both sides */
+  const toeL=-wrap(LR-B),toeR=wrap(RR-B+180); /* individual rear toe, toe-in positive */
+  const th=(toeL-toeR)/2;
+  $('#thRes').textContent=`Thrust ${f2(th)} ${Math.abs(th)<0.05?'(straight)':th>0?'points right':'points left'}`;
+  $('#thNote').textContent=`Rear toe: left ${f2(toeL)}, right ${f2(toeR)}, total ${f2(toeL+toeR)}. Body sides differ by ${Math.abs(wrap(RB+180-LB)).toFixed(2)}°. Gyro drift corrected: ${(drift*60).toFixed(2)}°/min`+(Math.abs(drift*60)>2?' (high, results may be off)':'')+'. Most shops want thrust within ±0.10°.';
+}
+const thStep=i=>{$('#hv'+i).textContent='captured';$('#hs'+i).classList.add('done');const nb=$('#hb'+(i+1));if(nb)nb.disabled=false};
+$('#hb1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame();H=[await capture()];
+  [2,3,4,5].forEach(i=>{$('#hv'+i).textContent='';$('#hs'+i).classList.remove('done');$('#hb'+i).disabled=true});
+  $('#thRes').textContent=$('#thNote').textContent='';thStep(1)}));
+[2,3,4,5].forEach(i=>$('#hb'+i).addEventListener('click',e=>busy(e.target,async()=>{need();if(H.length<i-1)throw new Error('Do the steps in order.');
+  H[i-1]=await capture();thStep(i);if(i===5)showThrust()})));
 
 /* shop */
 $('#buyBtn').addEventListener('click',()=>{$('#buyMsg').textContent='Test build: checkout is not connected yet. In the real app this button opens Apple Pay or your web store.'});
