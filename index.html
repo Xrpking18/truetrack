@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrueTrack alignment test</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TrueTrack">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14171a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14171a;--panel:#1e2327;--line:#2f363c;--ink:#f2f4f5;--dim:#9aa4ab;--y:#ffc400;--ok:#4cd17a;--bad:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:28px}h1 b{color:var(--y)}
+.pill{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--panel);color:var(--dim)}
+.pill.on{color:#111;background:var(--ok)}
+main{max-width:640px;margin:0 auto;padding:16px}
+section{display:none}section.show{display:block}
+h2{font-size:32px;margin:6px 0 4px}
+p{margin:6px 0 12px;color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+button{font:600 17px Barlow,sans-serif;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--y);color:#111;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.big{font-size:64px;font-variant-numeric:tabular-nums}
+.big small{font-size:28px;color:var(--dim)}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.n{width:36px;height:36px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:600}
+.step.done .n{background:var(--ok);color:#111}
+.step b{display:block}
+.val{font-variant-numeric:tabular-nums;color:var(--y);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{background:transparent;color:var(--ink);border-radius:0;min-width:96px}
+.seg button.sel{background:var(--y);color:#111}
+.result{font-family:"Barlow Condensed",sans-serif;font-size:44px;color:var(--y)}
+.msg{color:var(--bad);min-height:1.5em;margin:0 0 8px}
+label{display:block;color:var(--dim);font-size:14px}
+input{font:16px Barlow,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;width:120px;min-height:44px}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#0e1012;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--dim);border-radius:0;font-size:15px;min-height:60px;padding:6px 2px}
+nav button.sel{color:var(--y)}
+svg{display:block;width:100%;height:auto}
+.price{font-family:"Barlow Condensed",sans-serif;font-size:40px}
+.note{font-size:13px;color:var(--dim)}
+ul{padding-left:20px;color:var(--dim);margin:6px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>True<b>Track</b></h1><span class="pill" id="status">Sensors off</span></header>
+<main>
+<p class="msg" id="msg"></p>
+<div class="card" id="startCard">
+  <b>Turn on the sensors first</b>
+  <p>Your phone will ask for permission to use motion and orientation. Tap Allow.</p>
+  <button id="startBtn">Start sensors</button>
+  <p class="note" id="a2hs">Tip: to keep it like an app, tap Share, then Add to Home Screen.</p>
+</div>
+
+<section id="camber" class="show">
+  <h2>Camber</h2>
+  <p>Put the holder flat against the wheel, screen facing away from the car. Positive means the top of the wheel leans out.</p>
+  <div class="card">
+    <svg id="dial" viewBox="0 0 300 175" aria-label="Camber gauge"></svg>
+    <div class="row" style="justify-content:center"><div class="big" id="camberVal">--<small>°</small></div></div>
+    <p style="text-align:center" id="stab">Waiting for sensor…</p>
+    <div class="row" style="justify-content:center"><button id="camCap">Capture 2 s average</button></div>
+    <p style="text-align:center" id="camRes"></p>
+  </div>
+</section>
+
+<section id="caster">
+  <h2>Caster</h2>
+  <p>Steer the wheel left and right about 20° and the app works out caster from how much the camber changes.</p>
+  <div class="card">
+    <div class="seg" role="group" aria-label="Wheel"><button data-side="L">Left wheel</button><button data-side="R">Right wheel</button></div>
+    <div style="margin-top:12px">
+      <label>Steering angle (live)</label><div class="big" id="steer">--<small>°</small></div>
+    </div>
+    <div class="step" id="cs1"><span class="n">1</span><div><b>Wheels straight, phone on the wheel</b><button id="cb1">Start</button> <span class="val" id="cv1"></span></div></div>
+    <div class="step" id="cs2"><span class="n">2</span><div><b>Steer left about 20°</b><button id="cb2" disabled>Capture</button> <span class="val" id="cv2"></span></div></div>
+    <div class="step" id="cs3"><span class="n">3</span><div><b>Steer right about 20°</b><button id="cb3" disabled>Capture</button> <span class="val" id="cv3"></span></div></div>
+    <div class="result" id="casterRes"></div>
+  </div>
+</section>
+
+<section id="toe">
+  <h2>Total toe</h2>
+  <p>The gyro tracks the phone while you carry it from wheel to wheel. Keep this screen open the whole time. Going back to the left wheel at the end lets the app correct for gyro drift.</p>
+  <div class="card">
+    <label for="tire">Tire diameter (inches)</label><input id="tire" type="number" inputmode="decimal" step="0.1">
+    <div class="step" id="ts1"><span class="n">1</span><div><b>Left wheel</b><button id="tb1">Capture</button> <span class="val" id="tv1"></span></div></div>
+    <div class="step" id="ts2"><span class="n">2</span><div><b>Carry to the right wheel, mount it</b><button id="tb2" disabled>Capture</button> <span class="val" id="tv2"></span></div></div>
+    <div class="step" id="ts3"><span class="n">3</span><div><b>Back to the left wheel</b><button id="tb3" disabled>Capture</button> <span class="val" id="tv3"></span></div></div>
+    <div class="result" id="toeRes"></div>
+    <p id="toeNote"></p>
+  </div>
+  <p class="note">Experimental. Phone gyros drift, so compare this with a string line or toe plates before you trust it.</p>
+</section>
+
+<section id="shop">
+  <h2>Precision holder</h2>
+  <p>A machined holder that puts the phone square to the wheel face every time.</p>
+  <div class="card">
+    <svg viewBox="0 0 320 200" aria-label="Holder drawing">
+      <circle cx="120" cy="100" r="88" fill="#0e1012" stroke="#2f363c" stroke-width="10"/>
+      <circle cx="120" cy="100" r="56" fill="none" stroke="#3a4248" stroke-width="3"/>
+      <circle cx="120" cy="100" r="10" fill="#3a4248"/>
+      <rect x="60" y="22" width="18" height="156" rx="4" fill="#ffc400"/>
+      <rect x="44" y="24" width="20" height="14" rx="3" fill="#9aa4ab"/>
+      <rect x="44" y="162" width="20" height="14" rx="3" fill="#9aa4ab"/>
+      <rect x="78" y="70" width="40" height="60" rx="6" fill="#ffc400"/>
+      <rect x="118" y="56" width="46" height="88" rx="8" fill="#f2f4f5"/>
+      <rect x="123" y="63" width="36" height="74" rx="4" fill="#14171a"/>
+      <text x="196" y="40" fill="#9aa4ab" font-size="13" font-family="Barlow">Rim contact pads</text>
+      <line x1="194" y1="36" x2="68" y2="30" stroke="#9aa4ab"/>
+      <text x="196" y="104" fill="#9aa4ab" font-size="13" font-family="Barlow">Phone cradle</text>
+      <line x1="194" y1="100" x2="164" y2="100" stroke="#9aa4ab"/>
+      <text x="196" y="170" fill="#9aa4ab" font-size="13" font-family="Barlow">Aluminum frame</text>
+      <line x1="194" y1="166" x2="78" y2="150" stroke="#9aa4ab"/>
+    </svg>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="price">$99.99</span><button id="buyBtn">Buy holder</button></div>
+    <p id="buyMsg" class="note"></p>
+  </div>
+  <div class="card"><b>App</b><p>TrueTrack Align, $9.99 one-time on the App Store. The holder ships separately.</p></div>
+</section>
+
+<section id="setup">
+  <h2>Setup</h2>
+  <div class="card">
+    <b>1. Calibrate on a flat surface</b>
+    <p>Lay the phone flat, screen up, on a level bench. Don't touch it for 3 seconds. This sets the sensor direction and removes gyro drift.</p>
+    <button id="calBtn">Calibrate</button> <span class="val" id="calVal"></span>
+  </div>
+  <div class="card">
+    <b>2. Holder offset (optional)</b>
+    <p>Removes the error from a holder that isn't perfectly square. Capture on a wheel, turn the holder upside down on the same spot, capture again.</p>
+    <div class="row"><button id="off1">Capture upright</button><button id="off2" disabled>Capture upside down</button></div>
+    <p class="val" id="offVal"></p>
+    <button class="ghost" id="offClr">Clear offset</button>
+  </div>
+  <div class="card">
+    <b>3. Check turn direction</b>
+    <p>Hold the phone upright, tap Reset, then turn left in place. The number should go up. If it goes down, tap Reverse.</p>
+    <div class="big" id="yawChk">--<small>°</small></div>
+    <div class="row"><button id="yawReset">Reset</button><button class="ghost" id="yawRev">Reverse</button></div>
+  </div>
+  <p class="note" id="raw"></p>
+</section>
+</main>
+
+<nav>
+  <button data-tab="camber" class="sel">Camber</button>
+  <button data-tab="caster">Caster</button>
+  <button data-tab="toe">Toe</button>
+  <button data-tab="shop">Holder</button>
+  <button data-tab="setup">Setup</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const D=180/Math.PI;
+let st={s:1,ys:1,bias:[0,0,0],off:0,cal:false,tire:28,side:'L'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('truetrack')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('truetrack',JSON.stringify(st))}catch(e){}};
+const msg=t=>{$('#msg').textContent=t||''};
+const f2=v=>(v>=0?'+':'')+v.toFixed(2)+'°';
+const wrap=a=>((a+180)%360+360)%360-180;
+const clamp=v=>Math.max(-1,Math.min(1,v));
+
+/* vector + quaternion helpers */
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const n=Math.hypot(...a);return a.map(v=>v/n)};
+const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const rot=(q,v)=>{const r=qmul(qmul(q,[0,...v]),[q[0],-q[1],-q[2],-q[3]]);return [r[1],r[2],r[3]]};
+
+/* sensor state */
+let on=false,got=false,g=[0,0,9.8],q=[1,0,0,0],up=[0,0,1],e1=[1,0,0],e2=[0,1,0],last=0,buf=[],rec=null;
+
+function onMotion(e){
+  const a=e.accelerationIncludingGravity,r=e.rotationRate;
+  if(!a||a.x==null)return;
+  const t=performance.now(),av=[a.x,a.y,a.z];
+  if(!got){g=av;got=true}else g=g.map((v,i)=>v+0.12*(av[i]-v));
+  if(r&&r.alpha!=null){
+    const rv=[r.beta,r.gamma,r.alpha];
+    if(rec)rec.push([...av,...rv]);
+    if(last){
+      const dt=Math.min((t-last)/1000,0.1);
+      const w=rv.map((v,i)=>(v-st.bias[i])*st.ys/D);
+      const n=Math.hypot(...w);
+      if(n>1e-9){const h=n*dt/2,s=Math.sin(h)/n;q=norm4(qmul(q,[Math.cos(h),w[0]*s,w[1]*s,w[2]*s]))}
+    }
+    last=t;
+  }
+  buf.push({t,c:camber(),h:heading()});
+  while(buf.length&&buf[0].t<t-4000)buf.shift();
+}
+const norm4=q=>{const n=Math.hypot(...q);return q.map(v=>v/n)};
+
+function camber(){const n=Math.hypot(...g);return Math.asin(clamp(st.s*g[2]/n))*D-st.off}
+function heading(){
+  const z=rot(q,[0,0,1]),d=dot(z,up),h=z.map((v,i)=>v-up[i]*d);
+  if(Math.hypot(...h)<0.2)return NaN;
+  return Math.atan2(dot(h,e2),dot(h,e1))*D;
+}
+function resetFrame(){
+  q=[1,0,0,0];
+  const n=Math.hypot(...g);up=g.map(v=>v*st.s/n);
+  let h=[0,0,1].map((v,i)=>v-up[i]*up[2]);
+  if(Math.hypot(...h)<0.3)h=[1,0,0].map((v,i)=>v-up[i]*up[0]);
+  e1=norm(h);e2=cross(up,e1);
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function capture(ms=2000){
+  await wait(ms);
+  const t0=performance.now()-ms,s=buf.filter(b=>b.t>=t0);
+  if(s.length<5)throw new Error('Not enough sensor data. Is the screen on?');
+  const c=s.reduce((a,b)=>a+b.c,0)/s.length;
+  const sd=Math.sqrt(s.reduce((a,b)=>a+(b.c-c)**2,0)/s.length);
+  const h0=s[0].h,h=h0+s.reduce((a,b)=>a+wrap(b.h-h0),0)/s.length;
+  return {c,sd,h,t:performance.now()};
+}
+
+/* start */
+if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)$('#a2hs').remove();
+let lock=null;
+async function getLock(){try{if(navigator.wakeLock)lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(on&&document.visibilityState==='visible')getLock()});
+$('#startBtn').addEventListener('click',async()=>{
+  msg('');
+  try{
+    if(!window.isSecureContext)throw new Error('This page has to be opened with https:// for the sensors to work.');
+    if(typeof DeviceMotionEvent==='undefined')throw new Error('This browser has no motion sensors.');
+    if(DeviceMotionEvent.requestPermission){
+      const p=await DeviceMotionEvent.requestPermission();
+      if(p!=='granted')throw new Error('Motion access was denied. In Safari tap aA, then Website Settings, and allow Motion & Orientation.');
+    }
+    addEventListener('devicemotion',onMotion);on=true;getLock();
+    $('#startCard').style.display='none';
+    $('#status').textContent='Sensors on';$('#status').classList.add('on');
+    setTimeout(()=>{if(!got)msg('No sensor data coming in. Open this on your phone, not a computer.')},2000);
+    if(!st.cal)msg('Do Setup step 1 (Calibrate) once before measuring.');
+  }catch(e){msg(e.message)}
+});
+
+/* tabs */
+$$('nav button').forEach(b=>b.addEventListener('click',()=>{
+  $$('nav button').forEach(x=>x.classList.toggle('sel',x===b));
+  $$('section').forEach(s=>s.classList.toggle('show',s.id===b.dataset.tab));
+  scrollTo(0,0);
+}));
+
+/* dial */
+const dial=$('#dial'),R=120,cx=150,cy=150,ang=v=>(Math.max(-5,Math.min(5,v))/5*90-90)/D;
+dial.innerHTML=Array.from({length:21},(_,i)=>{
+  const v=-5+i*0.5,a=ang(v),big=i%2===0,r1=big?R-18:R-10;
+  const l=`<line x1="${cx+R*Math.cos(a)}" y1="${cy+R*Math.sin(a)}" x2="${cx+r1*Math.cos(a)}" y2="${cy+r1*Math.sin(a)}" stroke="${v===0?'#ffc400':'#5b656c'}" stroke-width="${big?3:2}"/>`;
+  return l+(big?`<text x="${cx+(R-32)*Math.cos(a)}" y="${cy+(R-32)*Math.sin(a)+5}" fill="#9aa4ab" font-size="14" text-anchor="middle" font-family="Barlow">${v>0?'+':''}${v}</text>`:'');
+}).join('')+`<line id="needle" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-R+6}" stroke="#ffc400" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="8" fill="#ffc400"/>`;
+const needle=$('#needle');
+
+/* live loop */
+let yawZero=null;
+setInterval(()=>{
+  if(!got)return;
+  const c=camber();
+  $('#camberVal').innerHTML=f2(c).replace('°','<small>°</small>');
+  needle.setAttribute('transform',`rotate(${Math.max(-5,Math.min(5,c))/5*90} ${cx} ${cy})`);
+  const s=buf.filter(b=>b.t>performance.now()-1000);
+  if(s.length>3){const m=s.reduce((a,b)=>a+b.c,0)/s.length,sd=Math.sqrt(s.reduce((a,b)=>a+(b.c-m)**2,0)/s.length);
+    $('#stab').textContent=sd<0.05?'Steady':sd<0.15?'Settling…':'Moving, hold still';}
+  const h=heading();
+  $('#steer').innerHTML=(isNaN(h)?'--':f2(h).replace('°',''))+'<small>°</small>';
+  $('#yawChk').innerHTML=(isNaN(h)?'--':f2(h).replace('°',''))+'<small>°</small>';
+  $('#raw').textContent=`Raw gravity x ${g[0].toFixed(2)} y ${g[1].toFixed(2)} z ${g[2].toFixed(2)} · sign ${st.s>0?'+':'−'} · turn ${st.ys>0?'normal':'reversed'} · offset ${st.off.toFixed(2)}°`;
+},100);
+
+const busy=async(btn,fn)=>{const t=btn.textContent;btn.disabled=true;btn.textContent='Hold still…';msg('');
+  try{await fn()}catch(e){msg(e.message)}finally{btn.textContent=t;btn.disabled=false}};
+const need=()=>{if(!got)throw new Error('Tap Start sensors first.')};
+
+/* camber capture */
+$('#camCap').addEventListener('click',e=>busy(e.target,async()=>{need();const r=await capture();
+  $('#camRes').textContent=`Camber ${f2(r.c)} (spread ±${r.sd.toFixed(2)}°)`+(r.sd>0.1?' — too much movement, try again':'')}));
+
+/* setup */
+$('#calBtn').addEventListener('click',e=>busy(e.target,async()=>{need();rec=[];await wait(3000);const d=rec;rec=null;
+  if(d.length<20)throw new Error('Not enough gyro data.');
+  const m=[0,1,2,3,4,5].map(i=>d.reduce((a,r)=>a+r[i],0)/d.length);
+  const gn=Math.hypot(m[0],m[1],m[2]);
+  if(Math.abs(m[2])/gn<0.97)throw new Error('The phone is not flat. Lay it screen up on a level surface.');
+  st.s=Math.sign(m[2]);st.bias=[m[3],m[4],m[5]];st.cal=true;save();
+  $('#calVal').textContent=`Done. Gyro drift removed (${Math.hypot(...st.bias).toFixed(2)}°/s).`;}));
+let o1=null;
+$('#off1').addEventListener('click',e=>busy(e.target,async()=>{need();const keep=st.off;st.off=0;o1=(await capture()).c;st.off=keep;$('#off2').disabled=false;$('#offVal').textContent=`Upright ${f2(o1)}`}));
+$('#off2').addEventListener('click',e=>busy(e.target,async()=>{need();const keep=st.off;st.off=0;const o2=(await capture()).c;st.off=(o1-o2)/2;save();
+  $('#offVal').textContent=`Upright ${f2(o1)}, upside down ${f2(o2)}. Holder offset saved: ${f2(st.off)}`;$('#off2').disabled=true}));
+$('#offClr').addEventListener('click',()=>{st.off=0;save();$('#offVal').textContent='Offset cleared.'});
+$('#yawReset').addEventListener('click',()=>{if(got)resetFrame()});
+$('#yawRev').addEventListener('click',()=>{st.ys*=-1;save();if(got)resetFrame()});
+
+/* caster */
+const side=()=>{$$('[data-side]').forEach(b=>b.classList.toggle('sel',b.dataset.side===st.side))};
+$$('[data-side]').forEach(b=>b.addEventListener('click',()=>{st.side=b.dataset.side;save();side()}));side();
+let C=[];
+$('#cb1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame();const r=await capture();C=[r];
+  $('#cv1').textContent=`camber ${f2(r.c)}`;$('#cv2').textContent=$('#cv3').textContent=$('#casterRes').textContent='';
+  $('#cs1').classList.add('done');$('#cs2').classList.remove('done');$('#cs3').classList.remove('done');$('#cb2').disabled=false;$('#cb3').disabled=true}));
+$('#cb2').addEventListener('click',e=>busy(e.target,async()=>{need();const r=await capture();C[1]=r;$('#cv2').textContent=`${f2(r.h)} steer, camber ${f2(r.c)}`;$('#cs2').classList.add('done');$('#cb3').disabled=false}));
+$('#cb3').addEventListener('click',e=>busy(e.target,async()=>{need();const r=await capture();C[2]=r;$('#cv3').textContent=`${f2(r.h)} steer, camber ${f2(r.c)}`;$('#cs3').classList.add('done');
+  const [,a,b]=C,ds=Math.sin(a.h/D)-Math.sin(b.h/D);
+  if(Math.abs(a.h-b.h)<20)throw new Error('Steer further. You need at least 10° each way, 20° is best.');
+  const cas=(st.side==='L'?1:-1)*(a.c-b.c)/ds;
+  $('#casterRes').textContent=`Caster ${f2(cas)}`;$('#cb3').disabled=true}));
+
+/* toe */
+$('#tire').value=st.tire;
+$('#tire').addEventListener('input',()=>{const v=parseFloat($('#tire').value);if(v>0){st.tire=v;save();showToe()}});
+let T=[];
+function showToe(){
+  if(T.length<3)return;
+  const [l1,r,l2]=T,drift=wrap(l2.h-l1.h)/((l2.t-l1.t)/1000);
+  const lAt=l1.h+drift*(r.t-l1.t)/1000;
+  const toe=wrap(r.h-lAt+180);
+  const inch=st.tire*Math.sin(toe/D);
+  $('#toeRes').textContent=`${f2(toe)} ${toe>=0?'toe-in':'toe-out'}`;
+  $('#toeNote').textContent=`${inch.toFixed(3)} in · ${(inch*25.4).toFixed(1)} mm at a ${st.tire}" tire. Gyro drift corrected: ${(drift*60).toFixed(2)}°/min`+(Math.abs(drift*60)>2?' (high, results may be off)':'');
+}
+$('#tb1').addEventListener('click',e=>busy(e.target,async()=>{need();resetFrame();T=[await capture()];
+  $('#tv1').textContent='captured';$('#tv2').textContent=$('#tv3').textContent=$('#toeRes').textContent=$('#toeNote').textContent='';
+  $('#ts1').classList.add('done');$('#ts2').classList.remove('done');$('#ts3').classList.remove('done');$('#tb2').disabled=false;$('#tb3').disabled=true}));
+$('#tb2').addEventListener('click',e=>busy(e.target,async()=>{need();T[1]=await capture();$('#tv2').textContent='captured';$('#ts2').classList.add('done');$('#tb3').disabled=false}));
+$('#tb3').addEventListener('click',e=>busy(e.target,async()=>{need();T[2]=await capture();$('#tv3').textContent='captured';$('#ts3').classList.add('done');$('#tb3').disabled=true;showToe()}));
+
+/* shop */
+$('#buyBtn').addEventListener('click',()=>{$('#buyMsg').textContent='Test build: checkout is not connected yet. In the real app this button opens Apple Pay or your web store.'});
+}
+</script>
+</body>
+</html>
